@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Maxime Hugo — Director</title>
+  <meta name="description" content="Director portfolio — selected work." />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#fff;--text:#0a0a0a;--muted:#6b7280;--line:#e5e7eb;--accent:#111;--hover:rgba(0,0,0,.04)}
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+    a{color:inherit;text-decoration:none}
+    .wrap{max-width:1280px;margin:0 auto;padding:24px}
+    header{display:flex;align-items:center;justify-content:space-between;padding:10px 0 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:10}
+    h1{font-size:18px;margin:0;font-weight:800;letter-spacing:.2px}
+    .sub{font-size:12px;color:var(--muted);margin-top:2px}
+    .nav{display:flex;gap:16px;font-size:14px}
+    .nav a{padding:8px 10px;border-radius:10px}
+    .nav a:hover{background:var(--hover)}
+
+    /* Grid */
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;margin:18px 0 30px}
+    @media (max-width:1100px){.grid{grid-template-columns:repeat(8,1fr)}}
+    @media (max-width:760px){.grid{grid-template-columns:repeat(4,1fr)}}
+    .tile{grid-column:span 6;position:relative;display:block;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#f8fafc}
+    .tile.wide{grid-column:span 12}
+    .frame{position:relative;width:100%;aspect-ratio:16/9;background:#0b0b0c}
+    .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s ease}
+    .tile:hover .poster{transform:scale(1.02)}
+    .overlay{position:absolute;inset:auto 0 0 0;background:linear-gradient(180deg,rgba(0,0,0,.0),rgba(0,0,0,.6));color:#fff;padding:16px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+    .title{font-weight:700;font-size:15px}
+    .year{font-size:12px;opacity:.8}
+    .click{position:absolute;inset:0}
+
+    footer{border-top:1px solid var(--line);padding:16px 0;color:var(--muted);font-size:12px}
+    .credit{display:flex;gap:10px;align-items:center}
+    .dot{width:4px;height:4px;border-radius:50%;background:var(--muted)}
+
+    /* Lightbox */
+    .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+    .lightbox.open{display:flex}
+    .lightbox-inner{width:min(1280px,95vw)}
+    .lightbox iframe{width:100%;aspect-ratio:16/9;border:0}
+    .close{position:absolute;top:16px;right:16px;background:#111;color:#fff;border:1px solid #333;border-radius:12px;padding:8px 12px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>MAXIME HUGO</h1>
+        <div class="sub">Director — Automotive / Sports / Lifestyle</div>
+      </div>
+      <nav class="nav">
+        <a href="mailto:hello@example.com">Contact</a>
+        <a href="#selected">Selected Work</a>
+        <a href="https://vimeo.com/" target="_blank" rel="noopener">Vimeo</a>
+      </nav>
+    </header>
+
+    <main id="selected" class="grid" aria-label="Selected Work"></main>
+
+    <footer>
+      <div class="credit">© <span id="year"></span> Maxime Hugo <span class="dot"></span> Representation: — <span class="dot"></span> Antwerp / EU</div>
+    </footer>
+  </div>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+    <button class="close" onclick="closeLightbox()">Close ✕</button>
+    <div class="lightbox-inner" id="lightboxInner"></div>
+  </div>
+
+  <script>
+    /**
+     * IPJ-style minimal: big tiles, clean captions, click -> project/video lightbox.
+     * Supply an optional poster image. For YouTube we auto-grab thumbnail.
+     */
+    const WORK = [
+      { title: "Director's Reel", url: "https://vimeo.com/803122285", year: 2024, wide: true, poster: "" },
+      { title: "BMW (spec)", url: "https://vimeo.com/851583259", year: 2025, poster: "" },
+      { title: "Carver", url: "https://vimeo.com/772826011", year: 2023, poster: "" },
+      { title: "Jean‑Luc — Short Film", url: "https://vimeo.com/759510343", year: 2022, poster: "" },
+      { title: "Osaka", url: "https://vimeo.com/851587187", year: 2022, poster: "" },
+      { title: "Duvel", url: "https://vimeo.com/756335128", year: 2021, poster: "" },
+      { title: "Wakeboard Short", url: "https://vimeo.com/722911457", year: 2020, poster: "" }
+    ];
+
+    function parseVideo(u){
+      try{const url=new URL(u);const host=url.hostname.replace('www.','');
+        if(host.includes('youtube.com')) return {p:'yt', id:url.searchParams.get('v')};
+        if(host.includes('youtu.be')) return {p:'yt', id:url.pathname.slice(1)};
+        if(host.includes('vimeo.com')) return {p:'vimeo', id:url.pathname.split('/').filter(Boolean).pop()};
+      }catch(e){}
+      return {p:'raw', id:null};
+    }
+
+    function ytThumb(id){return `https://img.youtube.com/vi/${id}/hqdefault.jpg`;}
+
+    const grid = document.querySelector('.grid');
+    WORK.forEach(item=>{
+      const {p,id} = parseVideo(item.url);
+      const tile = document.createElement('a');
+      tile.href = item.url;
+      tile.className = 'tile' + (item.wide ? ' wide' : '');
+      tile.setAttribute('role','button');
+      tile.addEventListener('click',(e)=>{e.preventDefault(); openLightbox(item.url);});
+
+      const frame = document.createElement('div');
+      frame.className = 'frame';
+
+      const img = document.createElement('img');
+      img.className = 'poster';
+      if(item.poster){ img.src = item.poster; }
+      else if(p==='yt' && id){ img.src = ytThumb(id); }
+      else { img.src = 'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><rect width="1600" height="900" fill="%230b0b0c"/></svg>`); }
+      img.alt = item.title;
+
+      const overlay = document.createElement('div');
+      overlay.className = 'overlay';
+      overlay.innerHTML = `<div class="title">${item.title}</div><div class="year">${item.year||''}</div>`;
+
+      frame.appendChild(img);
+      frame.appendChild(overlay);
+      tile.appendChild(frame);
+      grid.appendChild(tile);
+    });
+
+    function embed(url){
+      const {p,id}=parseVideo(url);
+      if(p==='yt' && id) return `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+      if(p==='vimeo' && id) return `<iframe src="https://player.vimeo.com/video/${id}?autoplay=1&title=0&byline=0&portrait=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+      return `<iframe src="${url}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    }
+
+    const lb=document.getElementById('lightbox');
+    const inner=document.getElementById('lightboxInner');
+    function openLightbox(url){inner.innerHTML=embed(url);lb.classList.add('open');document.body.style.overflow='hidden';}
+    function closeLightbox(){lb.classList.remove('open');inner.innerHTML='';document.body.style.overflow='auto';}
+    window.closeLightbox=closeLightbox;
+
+    document.getElementById('year').textContent=new Date().getFullYear();
+    lb.addEventListener('click',(e)=>{ if(e.target===lb) closeLightbox(); });
+    window.addEventListener('keydown',(e)=>{ if(e.key==='Escape') closeLightbox(); });
+  </script>
+</body>
+</html>
